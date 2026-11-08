@@ -1,14 +1,14 @@
 # Память: Спринт 3.1 — рендер STL/OBJ
 
-> Рабочий бриф. Составлено 2026-11-07 после закрытия Спринта 2.4 (канбан).
-> Источники: `ROADMAP.md` (3.1), `AGENTS.md`, заглушка `pages/calculator`,
-> three / @react-three/fiber / @react-three/drei уже в `apps/web/package.json`.
+> Закрыт 2026-11-08. Следующий бриф: `.docs/memory-sprint-3.2.md`.
+> Источники: `ROADMAP.md` (3.1), `AGENTS.md`, `pages/calculator`,
+> three / @react-three/fiber / @react-three/drei.
 
 ## Где мы
 
 - Этапы 1–2 ✅ (включая склад и канбан).
-- **Сейчас:** 3.1 — просмотр модели в браузере, без аналитики объёма (это 3.2).
-- Ветка: от `feature/orders-kanban` (или `feature/model-viewer`).
+- **Спринт 3.1 ✅** — просмотр модели в браузере, без аналитики объёма (это 3.2).
+- Ветка: `feature/model-viewer`.
 
 ## Что уже есть
 

@@ -96,12 +96,12 @@
 
 ## Этап 3 — 3D-вьювер на сайте ⬜
 
-### Спринт 3.1 — Рендер STL/OBJ
+### Спринт 3.1 — Рендер STL/OBJ ✅
 
-- [ ] Подключить three + @react-three/fiber + @react-three/drei
-- [ ] Компонент `<ModelViewer />`: orbit-controls, сетка, освещение
-- [ ] Drag-and-drop загрузка .STL/.OBJ в браузер (без отправки на сервер)
-- [ ] STLLoader/OBJLoader + нормализация модели в кадре
+- [x] Подключить three + @react-three/fiber + @react-three/drei
+- [x] Компонент `<ModelViewer />`: orbit-controls, сетка, освещение
+- [x] Drag-and-drop загрузка .STL/.OBJ в браузер (без отправки на сервер)
+- [x] STLLoader/OBJLoader + нормализация модели в кадре
 
 ### Спринт 3.2 — Аналитика геометрии
 

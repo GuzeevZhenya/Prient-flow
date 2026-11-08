@@ -1,9 +1,13 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { calculateCost, calculatePrice, DEFECT_RISK, type PricingInput } from "@prient-flow/shared";
 import { selectSessionStatus } from "@/entities/session";
+import { ModelDropZone, loadModelFile, type LoadedModel } from "@/features/model-drop";
+import { ModelViewer } from "@/widgets/model-viewer";
 import { ROUTES } from "@/shared/config/routes";
 import { formatMoney } from "@/shared/lib";
+import { Button } from "@/shared/ui";
 
 interface SampleJob {
   title: string;
@@ -66,6 +70,28 @@ export function CalculatorPage() {
   const sessionStatus = useSelector(selectSessionStatus);
   const homeTo = sessionStatus === "authenticated" ? ROUTES.dashboard : ROUTES.login;
   const homeLabel = sessionStatus === "authenticated" ? "На главную" : "Вход в цех";
+  const [model, setModel] = useState<LoadedModel | null>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [sampleLoading, setSampleLoading] = useState(false);
+
+  async function loadSampleCube() {
+    setSampleLoading(true);
+    setError(null);
+    try {
+      const response = await fetch("/samples/demo-cube.stl");
+      if (!response.ok) throw new Error("Не удалось скачать демо-куб");
+      const blob = await response.blob();
+      const file = new File([blob], "demo-cube.stl", { type: "model/stl" });
+      const loaded = await loadModelFile(file);
+      setModel(loaded);
+      setFileName(file.name);
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : "Ошибка демо-модели");
+    } finally {
+      setSampleLoading(false);
+    }
+  }
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -82,16 +108,47 @@ export function CalculatorPage() {
           </Link>
         </div>
       </header>
-      <section className="mx-auto max-w-5xl p-6 sm:p-10">
-        <p className="text-xs font-medium uppercase tracking-[0.2em] text-amber-700">Калькулятор</p>
-        <h1 className="mt-2 text-3xl font-bold text-slate-900">Стоимость печати</h1>
-        <p className="mt-3 max-w-2xl text-slate-600">
-          Публичная витрина для клиента появится вместе с 3D-вьювером: бросил STL — увидел модель и
-          цену. Пока здесь живые цифры ядра: материал + электричество + амортизация + труд × риск
-          брака, затем маржа мастерской.
-        </p>
+      <section className="mx-auto max-w-5xl space-y-8 p-6 sm:p-10">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-[0.2em] text-amber-700">
+            Калькулятор
+          </p>
+          <h1 className="mt-2 text-3xl font-bold text-slate-900">Стоимость печати</h1>
+          <p className="mt-3 max-w-2xl text-slate-600">
+            Брось STL или OBJ — модель крутится в браузере, на сервер ничего не уходит. Объём, вес и
+            цена из геометрии — следующий спринт.
+          </p>
+        </div>
 
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
+        <div>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-medium text-slate-800">
+              3D-превью{fileName ? ` · ${fileName}` : ""}
+            </p>
+            <Button
+              variant="secondary"
+              size="sm"
+              loading={sampleLoading}
+              onClick={() => void loadSampleCube()}
+            >
+              Демо-куб
+            </Button>
+          </div>
+          <ModelDropZone
+            className="h-[420px]"
+            onLoaded={(loaded, name) => {
+              setModel(loaded);
+              setFileName(name);
+              setError(null);
+            }}
+            onError={setError}
+          >
+            <ModelViewer model={model} className="h-full pb-12" />
+          </ModelDropZone>
+          {error ? <p className="mt-2 text-sm text-red-600">{error}</p> : null}
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-3">
           {SAMPLES.map((sample) => {
             const cost = calculateCost(sample.input);
             const price = calculatePrice(sample.input);
@@ -125,7 +182,7 @@ export function CalculatorPage() {
           })}
         </div>
 
-        <p className="mt-8 text-sm text-slate-500">
+        <p className="text-sm text-slate-500">
           Канбан, склад и парк принтеров —{" "}
           <Link to={homeTo} className="font-medium text-slate-800 underline">
             {homeLabel.toLowerCase()}

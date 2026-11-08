@@ -23,12 +23,13 @@ Vite + React + FSD (Спринт 2.1 ✅): слои, роутер, layout, Redux
 настройки workspace. Спринт 2.2 ✅: `pricingInputSchema`,
 `calculateCost` / `calculatePrice` в `packages/shared` (тарифы как в
 `workspaceSettingsSchema`). Спринт 2.3 ✅: CRUD склада. Спринт 2.4 ✅:
-канбан заказов (dnd-kit) + CRUD клиентов/`order_items`. `apps/desktop`
-и `apps/bot` — манифесты и заглушка бота. Разработка строго по
+канбан заказов (dnd-kit) + CRUD клиентов/`order_items`. Спринт 3.1 ✅:
+`widgets/model-viewer` + `features/model-drop` (STL/OBJ локально на `/calc`).
+`apps/desktop` и `apps/bot` — манифесты и заглушка бота. Разработка строго по
 `ROADMAP.md`, этапы последовательно.
 
 Перенос на другой ПК / старт сессии: `.docs/HANDOFF.md`.
-Бриф текущего спринта: `.docs/memory-sprint-3.1.md`.
+Бриф текущего спринта: `.docs/memory-sprint-3.2.md`.
 Память проекта: `.docs/PROJECT-MEMORY.md`. Подробности: `.cursor/docs/`.
 
 ## Карта репозитория

@@ -1,6 +1,6 @@
 # HANDOFF — перенос на другой компьютер
 
-Чеклист, чтобы открыть Cursor в этом репо и сразу идти в **Спринт 3.1**.
+Чеклист, чтобы открыть Cursor в этом репо и сразу идти в **Спринт 3.2**.
 
 ## 1. Клон и ветка
 
@@ -8,10 +8,10 @@
 git clone https://github.com/GuzeevZhenya/Prient-flow.git
 cd Prient-flow
 git fetch origin
-git checkout feature/orders-kanban
+git checkout feature/model-viewer
 ```
 
-На этой ветке: спринты 1.x–2.4 + Cursor-контур. Не начинай спринт с голого
+На этой ветке: спринты 1.x–3.1 + Cursor-контур. Не начинай спринт с голого
 `main` — там только каркас. Актуальное состояние — `AGENTS.md`.
 
 Альтернатива пути клона (как удобно): `F:\cursor-projects\print-flow` или
@@ -19,18 +19,18 @@ git checkout feature/orders-kanban
 
 ## 2. Софт на машине
 
-| Нужно сейчас (3.1)                                       | Зачем                                 |
+| Нужно сейчас (3.2)                                       | Зачем                                 |
 | -------------------------------------------------------- | ------------------------------------- |
 | Node.js ≥ 20                                             | runtime                               |
 | pnpm (подтянется через `packageManager`: `pnpm@10.32.1`) | install / test                        |
 | Cursor                                                   | агент читает `AGENTS.md` и `.cursor/` |
+| Docker Desktop + Supabase CLI или облачный Storage       | upload STL + RLS                      |
 
-| Можно позже                      | Зачем                            |
-| -------------------------------- | -------------------------------- |
-| Docker Desktop + Supabase CLI    | `pnpm db:start`, smoke, web Auth |
-| Аккаунт GitHub + `gh auth login` | PR из CLI                        |
+| Можно позже                      | Зачем     |
+| -------------------------------- | --------- |
+| Аккаунт GitHub + `gh auth login` | PR из CLI |
 
-Спринт 3.1 — 3D-вьювер в браузере. Docker нужен, только если проверяешь заказы.
+Спринт 3.2 — объём/вес и Storage. Без Docker/облака проверяешь только формулы.
 
 ## 3. Установка
 
@@ -58,9 +58,9 @@ VITE_SUPABASE_ANON_KEY=<publishable из supabase status>
 3. Первое сообщение (можно копировать):
 
 ```
-Читай AGENTS.md и .docs/memory-sprint-3.1.md.
-Делай Спринт 3.1 по брифу: ModelViewer, drop STL/OBJ, без Storage и без объёма.
-Канбан и склад не трогать.
+Читай AGENTS.md и .docs/memory-sprint-3.2.md.
+Делай Спринт 3.2 по брифу: объём/bbox/вес, Storage и thumbnail.
+Канбан и склад не ломать; локальный preview 3.1 оставить рабочим.
 ```
 
 Агент подхватит rules из `.cursor/rules/` (в т.ч. allowlist Superpowers),
@@ -69,17 +69,17 @@ VITE_SUPABASE_ANON_KEY=<publishable из supabase status>
 ## 5. Что читать (порядок)
 
 1. `.docs/HANDOFF.md` — этот файл
-2. `.docs/memory-sprint-3.1.md` — бриф спринта (3D-вьювер, DoD)
+2. `.docs/memory-sprint-3.2.md` — бриф спринта (объём/вес/Storage)
 3. `AGENTS.md` — инварианты
-4. `ROADMAP.md` — чекбоксы 3.1
+4. `ROADMAP.md` — чекбоксы 3.2
 5. При необходимости: `.docs/PROJECT-MEMORY.md`, `.cursor/docs/dev-guide.md`
 
 ## 6. Definition of Done спринта (кратко)
 
-- `<ModelViewer />` с orbit/grid/light, drop STL/OBJ локально
-- без upload в Storage и без расчёта объёма
-- `pnpm ci:check`, сборка web, проверка drop в браузере
-- ROADMAP 3.1 `[x]`, обновить снимок в PROJECT-MEMORY / «Текущее состояние» в AGENTS
+- объём см³, bbox, оценка веса; автозаполнение `estimated_weight_g`
+- upload в Storage + thumbnail
+- `pnpm ci:check` (+ `pnpm test` для shared), сборка web
+- ROADMAP 3.2 `[x]`, обновить AGENTS / PROJECT-MEMORY; бриф 4.1
 
 ## 7. Если pnpm сломался (Windows)
 

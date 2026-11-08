@@ -5,7 +5,8 @@
 
 Структура слайса: `widgets/<name>/ui/<Name>.tsx` + `index.ts` (public API).
 
-Текущие: `sidebar/`, `header/`.
-Планируются: `kanban-board/` (2.4), `inventory-table/` (2.3), `printer-status-card/` (Этап 6), `model-viewer/` (Этап 3).
+Текущие: `sidebar/`, `header/`, `kanban-board/`, `workshop-overview/`,
+`model-viewer/` (3.1).
+Планируются: `printer-status-card/` (Этап 6).
 
 **Импортирует:** features, entities, shared.

@@ -96,10 +96,14 @@ ERP для 3D-печатной мастерской и студии покрас
   формы, `widgets/kanban-board` (dnd-kit → `updateOrderStatus`),
   CRUD клиентов и позиций. На карточке дата — `created_at` (колонки срока нет).
 
+- Спринт 3.1 — 3D-вьювер STL/OBJ на `/calc`: `widgets/model-viewer`
+  (orbit/grid/light + Bounds fit), `features/model-drop` (File API,
+  динамические STLLoader/OBJLoader), демо-куб в `public/samples/`.
+
 ⬜ Следующее по ROADMAP:
 
-- Спринт 3.1 — 3D-вьювер STL/OBJ.
-  Рабочий бриф: `.docs/memory-sprint-3.1.md`.
+- Спринт 3.2 — объём/габариты/вес + Storage/thumbnail.
+  Рабочий бриф: `.docs/memory-sprint-3.2.md`.
 
 ## Открытые вопросы / техдолг
 
@@ -122,3 +126,4 @@ ERP для 3D-печатной мастерской и студии покрас
 - 2026-11-07 — бриф Спринта 2.2 (pricing) в `.docs/memory-sprint-2.2.md`.
 - 2026-11-07 — Спринт 2.3 (CRUD склада); бриф 2.4 в `.docs/memory-sprint-2.4.md`.
 - 2026-11-07 — Спринт 2.4 (канбан + клиенты); бриф 3.1 в `.docs/memory-sprint-3.1.md`.
+- 2026-11-08 — Спринт 3.1 (ModelViewer + drop); бриф 3.2 в `.docs/memory-sprint-3.2.md`.
