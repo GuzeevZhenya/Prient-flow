@@ -8,6 +8,7 @@ const envSchema = z.object({
   UPSTASH_REDIS_REST_URL: z.string().url().optional(),
   UPSTASH_REDIS_REST_TOKEN: z.string().optional(),
   MASTER_TELEGRAM_CHAT_IDS: z.string().optional(),
+  QUOTE_WORKSPACE_SLUG: z.string().optional(),
 });
 
 export type BotConfig = {
@@ -17,6 +18,7 @@ export type BotConfig = {
   redisUrl: string | null;
   redisToken: string | null;
   masterChatIds: Set<number>;
+  quoteWorkspaceSlug: string | null;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): BotConfig {
@@ -53,5 +55,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BotConfig {
     redisUrl,
     redisToken,
     masterChatIds,
+    quoteWorkspaceSlug: parsed.data.QUOTE_WORKSPACE_SLUG?.trim() || null,
   };
 }

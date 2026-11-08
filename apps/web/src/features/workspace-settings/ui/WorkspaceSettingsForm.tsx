@@ -12,6 +12,7 @@ import {
 } from "@/entities/workspace";
 import { selectSessionUser } from "@/entities/session";
 import { getQueryErrorMessage } from "@/shared/api";
+import { calculatorShopPath } from "@/shared/config/routes";
 import { Button, Input, Label, Select, Spinner } from "@/shared/ui";
 
 const CURRENCIES = ["BYN", "RUB", "USD", "EUR"] as const;
@@ -84,9 +85,23 @@ export function WorkspaceSettingsForm() {
   }
 
   const disabled = saving;
+  const publicCalcPath = calculatorShopPath(workspace.slug);
+  const publicCalcUrl =
+    typeof window !== "undefined" ? `${window.location.origin}${publicCalcPath}` : publicCalcPath;
 
   return (
     <form onSubmit={handleSubmit} className="flex max-w-md flex-col gap-4">
+      <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-slate-800">
+        <p className="font-medium text-slate-900">Публичный калькулятор</p>
+        <p className="mt-1 break-all text-xs text-slate-600">{publicCalcUrl}</p>
+        <button
+          type="button"
+          className="mt-2 text-xs font-medium text-slate-900 underline"
+          onClick={() => void navigator.clipboard.writeText(publicCalcUrl)}
+        >
+          Скопировать ссылку
+        </button>
+      </div>
       <div>
         <Label htmlFor="settings-currency">Валюта</Label>
         <Select
@@ -133,7 +148,7 @@ export function WorkspaceSettingsForm() {
         />
       </div>
       <div>
-        <Label htmlFor="settings-margin">Маржа, %</Label>
+        <Label htmlFor="settings-margin">Наценка, %</Label>
         <Input
           id="settings-margin"
           type="number"
@@ -142,6 +157,61 @@ export function WorkspaceSettingsForm() {
           step="1"
           value={values.marginPercent}
           onChange={(event) => setValues({ ...values, marginPercent: Number(event.target.value) })}
+          disabled={disabled}
+        />
+      </div>
+      <div>
+        <Label htmlFor="settings-power">Мощность принтера, Вт</Label>
+        <Input
+          id="settings-power"
+          type="number"
+          min="0"
+          step="1"
+          value={values.powerWatts}
+          onChange={(event) => setValues({ ...values, powerWatts: Number(event.target.value) })}
+          disabled={disabled}
+        />
+      </div>
+      <div>
+        <Label htmlFor="settings-depr">Амортизация станка, в час</Label>
+        <Input
+          id="settings-depr"
+          type="number"
+          min="0"
+          step="0.1"
+          value={values.depreciationPerHour}
+          onChange={(event) =>
+            setValues({ ...values, depreciationPerHour: Number(event.target.value) })
+          }
+          disabled={disabled}
+        />
+      </div>
+      <div>
+        <Label htmlFor="settings-post">Постобработка по умолчанию, мин</Label>
+        <Input
+          id="settings-post"
+          type="number"
+          min="0"
+          step="1"
+          value={values.defaultPostProcessingMins}
+          onChange={(event) =>
+            setValues({ ...values, defaultPostProcessingMins: Number(event.target.value) })
+          }
+          disabled={disabled}
+        />
+      </div>
+      <div>
+        <Label htmlFor="settings-waste">Отходы/поддержки, %</Label>
+        <Input
+          id="settings-waste"
+          type="number"
+          min="0"
+          max="100"
+          step="1"
+          value={values.supportWastePercent}
+          onChange={(event) =>
+            setValues({ ...values, supportWastePercent: Number(event.target.value) })
+          }
           disabled={disabled}
         />
       </div>

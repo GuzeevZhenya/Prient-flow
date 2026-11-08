@@ -210,6 +210,9 @@ isOneToOne: false
             "request_tracking_token":
 { Args: Record<PropertyKey, never>; Returns: string
                            }
+            "get_public_quote_profile":
+{ Args: { p_slug: string }; Returns: Json
+                           }
           }
           Enums: {
             [_ in never]: never

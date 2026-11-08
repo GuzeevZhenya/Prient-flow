@@ -7,5 +7,10 @@ export const ROUTES = {
   clients: "/clients",
   settings: "/settings",
   calculator: "/calc",
+  calculatorShop: "/calc/:slug",
   login: "/login",
 } as const;
+
+export function calculatorShopPath(slug: string): string {
+  return `/calc/${encodeURIComponent(slug)}`;
+}

@@ -104,6 +104,7 @@ ERP для 3D-печатной мастерской и студии покрас
   `estimated_weight_g` / путей STL в форме заказа.
 - Спринт 4.1 — каркас `apps/bot`: grammY, conversations, Redis/memory session,
   `/start` deep-link, `/help`, роли по chat id + `MASTER_TELEGRAM_CHAT_IDS`.
+- Спринт 3.3 — публичная котировка: shared quote + `/calc/:slug` + бот `/quote`.
 
 ⬜ Следующее по ROADMAP:
 
@@ -134,3 +135,4 @@ ERP для 3D-печатной мастерской и студии покрас
 - 2026-11-08 — Спринт 3.1 (ModelViewer + drop); бриф 3.2 в `.docs/memory-sprint-3.2.md`.
 - 2026-11-08 — Спринт 3.2 (геометрия + Storage); бриф 4.1 в `.docs/memory-sprint-4.1.md`.
 - 2026-11-08 — Спринт 4.1 (каркас бота); бриф 4.2 в `.docs/memory-sprint-4.2.md`.
+- 2026-11-08 — Спринт 3.3 (публичная котировка); `.docs/memory-sprint-quote.md`.

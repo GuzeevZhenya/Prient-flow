@@ -71,6 +71,21 @@ export const workspaceSettingsSchema = z.object({
     .number()
     .min(0, "Маржа не может быть отрицательной")
     .max(1000, "Маржа выше 1000% выглядит как ошибка"),
+  powerWatts: z.coerce.number().nonnegative("Мощность не может быть отрицательной").default(350),
+  depreciationPerHour: z.coerce
+    .number()
+    .nonnegative("Амортизация не может быть отрицательной")
+    .default(1.5),
+  defaultPostProcessingMins: z.coerce
+    .number()
+    .int()
+    .nonnegative("Минуты постобработки не могут быть отрицательными")
+    .default(15),
+  supportWastePercent: z.coerce
+    .number()
+    .min(0, "Отходы не могут быть отрицательными")
+    .max(100, "Отходы не больше 100%")
+    .default(15),
 });
 export type WorkspaceSettings = z.infer<typeof workspaceSettingsSchema>;
 
@@ -79,6 +94,10 @@ export const defaultWorkspaceSettings: WorkspaceSettings = {
   electricityRatePerKwh: 0.25,
   laborRatePerHour: 10,
   marginPercent: 30,
+  powerWatts: 350,
+  depreciationPerHour: 1.5,
+  defaultPostProcessingMins: 15,
+  supportWastePercent: 15,
 };
 
 export const materialTypeSchema = z.enum(["filament", "resin", "paint", "primer", "consumable"]);

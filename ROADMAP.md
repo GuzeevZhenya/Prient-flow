@@ -111,6 +111,13 @@
 - [x] Автозаполнение `estimated_weight_g` в позиции заказа
 - [x] Загрузка файла в Supabase Storage, превью-скриншот (canvas → thumbnail_path)
 
+### Спринт 3.3 — Публичная котировка (эвристика) ✅
+
+- [x] `quoteFromGeometry` / `estimatePrintTimeSec` в `packages/shared`
+- [x] Публичный `/calc` и `/calc/:slug` (RPC `get_public_quote_profile`)
+- [x] Тарифы цеха (мощность, амортизация, отходы) + ссылка в настройках
+- [x] Бот `/quote` — STL → цена (тот же движок)
+
 ---
 
 ## Этап 4 — Telegram-бот (apps/bot) ⬜

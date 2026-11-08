@@ -34,5 +34,6 @@ export const router = createBrowserRouter([
   { path: ROUTES.login, element: <LoginPage /> },
   // Публичный калькулятор для клиентов — вне админ-лейаута
   { path: ROUTES.calculator, element: <CalculatorPage /> },
+  { path: ROUTES.calculatorShop, element: <CalculatorPage /> },
   { path: "*", element: <NotFoundPage /> },
 ]);

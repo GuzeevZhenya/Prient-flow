@@ -29,6 +29,7 @@ Vite + React + FSD (Спринт 2.1 ✅): слои, роутер, layout, Redux
 `/calc`, `features/model-upload` (Storage + thumbnail), автовес в форме заказа.
 Спринт 4.1 ✅: `apps/bot` — grammY + conversations, Upstash/memory-сессии,
 `/start track_<token>`, `/help`, роль master/client/guest через service role.
+Спринт 3.3 ✅: публичная котировка — `quoteFromGeometry`, `/calc/:slug`, бот `/quote`.
 `apps/desktop` — манифест (Этап 5). Разработка строго по `ROADMAP.md`.
 
 Перенос на другой ПК / старт сессии: `.docs/HANDOFF.md`.

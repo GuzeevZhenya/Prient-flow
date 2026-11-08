@@ -1,14 +1,13 @@
-import { useCallback, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import { skipToken } from "@reduxjs/toolkit/query";
 import { useSelector } from "react-redux";
 import {
-  analyzeMeshTriangles,
-  calculateCost,
-  calculatePrice,
   DEFECT_RISK,
-  type MeshAnalysis,
-  type PricingInput,
+  QUALITY_PRESETS,
+  analyzeMeshTriangles,
+  quoteFromGeometry,
+  type QualityPresetId,
 } from "@prient-flow/shared";
 import { selectSessionStatus, selectSessionUser } from "@/entities/session";
 import { useGetWorkspaceByOwnerQuery } from "@/entities/workspace";
@@ -18,110 +17,113 @@ import {
   loadModelFile,
   type LoadedModel,
 } from "@/features/model-drop";
-import { captureCanvasThumbnail, uploadModelAssets } from "@/features/model-upload";
+import {
+  DEMO_QUOTE_PROFILE,
+  fetchPublicQuoteProfile,
+  type PublicQuoteProfile,
+  type QuoteMaterialOption,
+} from "@/features/public-quote";
 import { ModelViewer } from "@/widgets/model-viewer";
 import { ROUTES } from "@/shared/config/routes";
 import { formatMoney } from "@/shared/lib";
-import { Button } from "@/shared/ui";
-
-const DEFAULT_DENSITY = 1.24;
-const DEFAULT_INFILL = 20;
-
-interface SampleJob {
-  title: string;
-  story: string;
-  input: PricingInput;
-}
-
-const SAMPLES: SampleJob[] = [
-  {
-    title: "Миниатюра, SLA",
-    story: "32 мм, смола, промывка и грунт. Типичный заказ студии покраса.",
-    input: {
-      weightGrams: 22,
-      costPerGram: 0.14,
-      printTimeSec: 18_000,
-      powerWatts: 120,
-      electricityRatePerKwh: 0.25,
-      depreciationPerHour: 0.6,
-      postProcessingMins: 40,
-      laborRatePerHour: 18,
-      defectRiskFactor: DEFECT_RISK.SLA_COMPLEX,
-      marginPercent: 40,
-    },
-  },
-  {
-    title: "Корпус датчика, FDM",
-    story: "PETG, 4 часа печати, лёгкая постобработка. Прототип для инженера.",
-    input: {
-      weightGrams: 62,
-      costPerGram: 0.05,
-      printTimeSec: 14_400,
-      powerWatts: 350,
-      electricityRatePerKwh: 0.25,
-      depreciationPerHour: 1.5,
-      postProcessingMins: 25,
-      laborRatePerHour: 18,
-      defectRiskFactor: DEFECT_RISK.FDM_SIMPLE,
-      marginPercent: 40,
-    },
-  },
-  {
-    title: "Тираж брелоков",
-    story: "24 штуки PLA. Себестоимость тиража, не «ну рублей 15 за штуку».",
-    input: {
-      weightGrams: 192,
-      costPerGram: 0.045,
-      printTimeSec: 28_800,
-      powerWatts: 350,
-      electricityRatePerKwh: 0.25,
-      depreciationPerHour: 1.5,
-      postProcessingMins: 120,
-      laborRatePerHour: 18,
-      defectRiskFactor: DEFECT_RISK.FDM_SIMPLE,
-      marginPercent: 40,
-    },
-  },
-];
+import { Button, Input, Label, Select, Spinner } from "@/shared/ui";
 
 export function CalculatorPage() {
+  const { slug } = useParams<{ slug?: string }>();
   const sessionStatus = useSelector(selectSessionStatus);
   const user = useSelector(selectSessionUser);
   const homeTo = sessionStatus === "authenticated" ? ROUTES.dashboard : ROUTES.login;
   const homeLabel = sessionStatus === "authenticated" ? "На главную" : "Вход в цех";
-  const { data: workspace } = useGetWorkspaceByOwnerQuery(user?.id ?? skipToken);
+  const { data: ownerWorkspace } = useGetWorkspaceByOwnerQuery(user?.id ?? skipToken);
+
+  const [profile, setProfile] = useState<PublicQuoteProfile>(DEMO_QUOTE_PROFILE);
+  const [profileLoading, setProfileLoading] = useState(Boolean(slug));
+  const [profileError, setProfileError] = useState<string | null>(null);
 
   const [model, setModel] = useState<LoadedModel | null>(null);
-  const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [uploadNote, setUploadNote] = useState<string | null>(null);
   const [sampleLoading, setSampleLoading] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
+  const [qualityId, setQualityId] = useState<QualityPresetId>("standard");
+  const [materialId, setMaterialId] = useState<string>(DEMO_QUOTE_PROFILE.materials[0]!.id);
+  const [infillPercent, setInfillPercent] = useState<number>(
+    QUALITY_PRESETS.standard.infillPercent,
+  );
+  const [postMins, setPostMins] = useState(DEMO_QUOTE_PROFILE.settings.defaultPostProcessingMins);
 
-  const onCanvasReady = useCallback((node: HTMLCanvasElement | null) => {
-    setCanvas(node);
-  }, []);
+  useEffect(() => {
+    let cancelled = false;
+    setProfileLoading(true);
+    setProfileError(null);
+    void fetchPublicQuoteProfile(slug)
+      .then((loaded) => {
+        if (cancelled) return;
+        setProfile(loaded);
+        const first = loaded.materials[0];
+        if (first) setMaterialId(first.id);
+        setPostMins(loaded.settings.defaultPostProcessingMins);
+      })
+      .catch((loadError: unknown) => {
+        if (cancelled) return;
+        setProfileError(loadError instanceof Error ? loadError.message : "Ошибка профиля");
+        setProfile(DEMO_QUOTE_PROFILE);
+      })
+      .finally(() => {
+        if (!cancelled) setProfileLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
 
-  const analysis: MeshAnalysis | null = useMemo(() => {
+  const tariffs = useMemo(() => {
+    if (sessionStatus === "authenticated" && ownerWorkspace && !slug) {
+      return ownerWorkspace.settings;
+    }
+    return profile.settings;
+  }, [ownerWorkspace, profile.settings, sessionStatus, slug]);
+
+  const material: QuoteMaterialOption =
+    profile.materials.find((item) => item.id === materialId) ??
+    profile.materials[0] ??
+    DEMO_QUOTE_PROFILE.materials[0]!;
+
+  const quality = QUALITY_PRESETS[qualityId];
+
+  const analysis = useMemo(() => {
     if (!model) return null;
     try {
       return analyzeMeshTriangles(extractTrianglePositions(model), {
-        densityGPerCm3: DEFAULT_DENSITY,
-        infillPercent: DEFAULT_INFILL,
+        densityGPerCm3: material.densityGPerCm3,
+        infillPercent,
       });
     } catch {
       return null;
     }
-  }, [model]);
+  }, [infillPercent, material.densityGPerCm3, model]);
 
-  function applyModel(loaded: LoadedModel, name: string, file: File) {
+  const quote = useMemo(() => {
+    if (!analysis) return null;
+    return quoteFromGeometry({
+      volumeCm3: analysis.volumeCm3,
+      bbox: analysis.bbox,
+      densityGPerCm3: material.densityGPerCm3,
+      infillPercent,
+      supportWastePercent: tariffs.supportWastePercent,
+      costPerGram: material.costPerGram,
+      layerHeightMm: quality.layerHeightMm,
+      speedFactor: quality.speedFactor,
+      tariffs,
+      defectRiskFactor:
+        material.type === "resin" ? DEFECT_RISK.SLA_COMPLEX : DEFECT_RISK.FDM_SIMPLE,
+      postProcessingMins: postMins,
+    });
+  }, [analysis, infillPercent, material, postMins, quality, tariffs]);
+
+  function applyModel(loaded: LoadedModel, name: string) {
     setModel(loaded);
     setFileName(name);
-    setSourceFile(file);
     setError(null);
-    setUploadNote(null);
   }
 
   async function loadSampleCube() {
@@ -132,7 +134,7 @@ export function CalculatorPage() {
       if (!response.ok) throw new Error("Не удалось скачать демо-куб");
       const blob = await response.blob();
       const file = new File([blob], "demo-cube.stl", { type: "model/stl" });
-      applyModel(await loadModelFile(file), file.name, file);
+      applyModel(await loadModelFile(file), file.name);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Ошибка демо-модели");
     } finally {
@@ -140,33 +142,18 @@ export function CalculatorPage() {
     }
   }
 
-  async function uploadCurrentModel() {
-    if (!workspace || !sourceFile) return;
-    setUploading(true);
-    setError(null);
-    setUploadNote(null);
-    try {
-      // Даём Bounds/Orbit один кадр на отрисовку перед скрином.
-      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
-      const thumbnail = await captureCanvasThumbnail(canvas);
-      const uploaded = await uploadModelAssets({
-        workspaceId: workspace.id,
-        file: sourceFile,
-        thumbnail,
-      });
-      setUploadNote(
-        thumbnail
-          ? `Сохранено: ${uploaded.stlFilePath}`
-          : `Модель сохранена (${uploaded.stlFilePath}), превью не удалось снять`,
-      );
-    } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : "Ошибка загрузки в Storage");
-    } finally {
-      setUploading(false);
-    }
-  }
+  const onQualityChange = useCallback((id: QualityPresetId) => {
+    setQualityId(id);
+    setInfillPercent(QUALITY_PRESETS[id].infillPercent);
+  }, []);
 
-  const canUpload = Boolean(workspace && sourceFile);
+  if (profileLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50">
+        <Spinner size="lg" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -186,14 +173,14 @@ export function CalculatorPage() {
       <section className="mx-auto max-w-5xl space-y-8 p-6 sm:p-10">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.2em] text-amber-700">
-            Калькулятор
+            Публичная котировка
           </p>
-          <h1 className="mt-2 text-3xl font-bold text-slate-900">Стоимость печати</h1>
+          <h1 className="mt-2 text-3xl font-bold text-slate-900">{profile.name}</h1>
           <p className="mt-3 max-w-2xl text-slate-600">
-            Брось STL или OBJ — модель крутится локально. Объём и вес из геометрии (мм → см³, PLA{" "}
-            {DEFAULT_DENSITY} г/см³, заполнение {DEFAULT_INFILL}%). В аккаунте можно сохранить файл
-            и превью в Storage.
+            Загрузи STL/OBJ, выбери материал и качество — получишь оценку веса, времени и цены с
+            наценкой цеха. Без слайсера (эвристика); после слайса цифры уточнятся.
           </p>
+          {profileError ? <p className="mt-2 text-sm text-amber-800">{profileError}</p> : null}
         </div>
 
         <div>
@@ -201,104 +188,156 @@ export function CalculatorPage() {
             <p className="text-sm font-medium text-slate-800">
               3D-превью{fileName ? ` · ${fileName}` : ""}
             </p>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                loading={sampleLoading}
-                onClick={() => void loadSampleCube()}
-              >
-                Демо-куб
-              </Button>
-              {sessionStatus === "authenticated" ? (
-                <Button
-                  size="sm"
-                  loading={uploading}
-                  disabled={!canUpload}
-                  onClick={() => void uploadCurrentModel()}
-                >
-                  В Storage
-                </Button>
-              ) : null}
-            </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              loading={sampleLoading}
+              onClick={() => void loadSampleCube()}
+            >
+              Демо-куб
+            </Button>
           </div>
           <ModelDropZone
             className="h-[420px]"
-            onLoaded={(loaded, name, file) => applyModel(loaded, name, file)}
+            onLoaded={(loaded, name) => applyModel(loaded, name)}
             onError={setError}
           >
-            <ModelViewer model={model} className="h-full pb-12" onCanvasReady={onCanvasReady} />
+            <ModelViewer model={model} className="h-full pb-12" />
           </ModelDropZone>
           {error ? <p className="mt-2 text-sm text-red-600">{error}</p> : null}
-          {uploadNote ? <p className="mt-2 text-sm text-emerald-700">{uploadNote}</p> : null}
-          {analysis ? (
-            <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+        </div>
+
+        <div className="grid gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <Label htmlFor="quote-material">Материал</Label>
+            <Select
+              id="quote-material"
+              value={material.id}
+              onChange={(event) => setMaterialId(event.target.value)}
+            >
+              {profile.materials.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name} · {formatMoney(item.costPerGram)} /г
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor="quote-quality">Качество</Label>
+            <Select
+              id="quote-quality"
+              value={qualityId}
+              onChange={(event) => onQualityChange(event.target.value as QualityPresetId)}
+            >
+              {(Object.keys(QUALITY_PRESETS) as QualityPresetId[]).map((id) => (
+                <option key={id} value={id}>
+                  {QUALITY_PRESETS[id].label} · {QUALITY_PRESETS[id].layerHeightMm} мм
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor="quote-infill">Infill, %</Label>
+            <Input
+              id="quote-infill"
+              type="number"
+              min={0}
+              max={100}
+              value={infillPercent}
+              onChange={(event) => setInfillPercent(Number(event.target.value))}
+            />
+          </div>
+          <div>
+            <Label htmlFor="quote-post">Постобработка, мин</Label>
+            <Input
+              id="quote-post"
+              type="number"
+              min={0}
+              value={postMins}
+              onChange={(event) => setPostMins(Number(event.target.value))}
+            />
+          </div>
+        </div>
+
+        {quote && analysis ? (
+          <div className="space-y-4">
+            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
-                <dt className="text-xs uppercase tracking-wide text-slate-500">Объём</dt>
-                <dd className="mt-1 text-lg font-semibold text-slate-900">
-                  {formatMoney(analysis.volumeCm3)} см³
+                <dt className="text-xs uppercase tracking-wide text-slate-500">Объём / габариты</dt>
+                <dd className="mt-1 text-sm font-semibold text-slate-900">
+                  {formatMoney(analysis.volumeCm3)} см³ · {formatMoney(analysis.bbox.xMm)}×
+                  {formatMoney(analysis.bbox.yMm)}×{formatMoney(analysis.bbox.zMm)} мм
                 </dd>
               </div>
               <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
-                <dt className="text-xs uppercase tracking-wide text-slate-500">Габариты</dt>
+                <dt className="text-xs uppercase tracking-wide text-slate-500">Вес (оценка)</dt>
                 <dd className="mt-1 text-lg font-semibold text-slate-900">
-                  {formatMoney(analysis.bbox.xMm)} × {formatMoney(analysis.bbox.yMm)} ×{" "}
-                  {formatMoney(analysis.bbox.zMm)} мм
+                  {formatMoney(quote.weightGrams)} г
                 </dd>
               </div>
               <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
                 <dt className="text-xs uppercase tracking-wide text-slate-500">
-                  Вес (оценка, {DEFAULT_INFILL}% infill)
+                  Время (эвристика)
                 </dt>
                 <dd className="mt-1 text-lg font-semibold text-slate-900">
-                  {formatMoney(analysis.weightGrams)} г
+                  {Math.max(1, Math.round(quote.printTimeSec / 60))} мин
                 </dd>
               </div>
-            </dl>
-          ) : null}
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-3">
-          {SAMPLES.map((sample) => {
-            const cost = calculateCost(sample.input);
-            const price = calculatePrice(sample.input);
-            return (
-              <article
-                key={sample.title}
-                className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
-              >
-                <h2 className="font-semibold text-slate-900">{sample.title}</h2>
-                <p className="mt-2 text-sm text-slate-500">{sample.story}</p>
-                <dl className="mt-4 space-y-1 text-sm text-slate-600">
-                  <div className="flex justify-between">
-                    <dt>Вес</dt>
-                    <dd>{sample.input.weightGrams} г</dd>
-                  </div>
-                  <div className="flex justify-between">
-                    <dt>Печать</dt>
-                    <dd>{Math.round(sample.input.printTimeSec / 3600)} ч</dd>
-                  </div>
-                  <div className="flex justify-between">
-                    <dt>Себестоимость</dt>
-                    <dd>{formatMoney(cost)} BYN</dd>
-                  </div>
-                </dl>
-                <p className="mt-4 text-2xl font-semibold text-slate-900">
-                  {formatMoney(price)} BYN
+              <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
+                <dt className="text-xs uppercase tracking-wide text-amber-800">Цена клиенту</dt>
+                <dd className="mt-1 text-2xl font-bold text-slate-900">
+                  {formatMoney(quote.price)} {tariffs.currency}
+                </dd>
+                <p className="mt-1 text-xs text-slate-600">
+                  себестоимость {formatMoney(quote.cost)} · наценка {tariffs.marginPercent}%
                 </p>
-                <p className="mt-1 text-xs text-slate-500">цена клиенту при марже 40%</p>
-              </article>
-            );
-          })}
-        </div>
-
-        <p className="text-sm text-slate-500">
-          Канбан, склад и парк принтеров —{" "}
-          <Link to={homeTo} className="font-medium text-slate-800 underline">
-            {homeLabel.toLowerCase()}
-          </Link>
-          .
-        </p>
+              </div>
+            </dl>
+            <dl className="grid gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 sm:grid-cols-4">
+              <div className="flex justify-between gap-2 sm:block">
+                <dt>Материал</dt>
+                <dd className="font-medium text-slate-900">
+                  {formatMoney(quote.breakdown.material)}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2 sm:block">
+                <dt>Станок</dt>
+                <dd className="font-medium text-slate-900">
+                  {formatMoney(quote.breakdown.depreciation)}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2 sm:block">
+                <dt>Электричество</dt>
+                <dd className="font-medium text-slate-900">
+                  {formatMoney(quote.breakdown.electricity)}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2 sm:block">
+                <dt>Труд</dt>
+                <dd className="font-medium text-slate-900">{formatMoney(quote.breakdown.labor)}</dd>
+              </div>
+            </dl>
+            <div className="flex flex-wrap gap-2">
+              {sessionStatus === "authenticated" ? (
+                <Link
+                  to={ROUTES.orders}
+                  className="inline-flex rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700"
+                >
+                  Оформить заказ →
+                </Link>
+              ) : (
+                <Link
+                  to={ROUTES.login}
+                  className="inline-flex rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700"
+                >
+                  Войти и оформить заказ →
+                </Link>
+              )}
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm text-slate-500">Загрузи модель — появится расчёт цены.</p>
+        )}
       </section>
     </div>
   );
