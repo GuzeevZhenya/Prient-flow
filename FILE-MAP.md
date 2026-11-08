@@ -54,7 +54,7 @@
 | `src/app/`           | Слой инициализации: `App.tsx`, `providers/` (Redux store + RTK Query + SessionProvider), `routes/` (React Router + `RequireAuth`), `layouts/BaseLayout.tsx`, `styles/globals.css` |
 | `src/pages/`         | Страницы-маршруты: `dashboard`, `orders`, `inventory`, `printers`, `clients`, `settings`, `login`, `calculator` (публичная), `not-found`                                          |
 | `src/widgets/`       | Крупные блоки: `sidebar`, `header`, `model-viewer` (R3F STL/OBJ), `kanban-board`                                                                                                  |
-| `src/features/`      | Действия: `auth`, `workspace-settings`, `model-drop`, `model-upload` (Storage + thumbnail), формы склада/заказов/клиентов                                                          |
+| `src/features/`      | Действия: `auth`, `workspace-settings`, `model-drop`, `model-upload` (Storage + thumbnail), формы склада/заказов/клиентов                                                         |
 | `src/entities/`      | Бизнес-сущности: `session` (Redux-слайс сессии Supabase Auth)                                                                                                                     |
 | `src/shared/`        | Инфраструктура: `api/supabase.ts` (клиент), `api/baseApi.ts` (RTK Query), `config/routes.ts`, `ui/` (Button, Input, Label, Select, Modal, Card, Badge, Spinner), `lib/`           |
 
@@ -68,10 +68,12 @@
 
 ### apps/bot — Telegram-бот (grammY, Этап 4)
 
-| Путь           | Назначение                                                       |
-| -------------- | ---------------------------------------------------------------- |
-| `src/index.ts` | Заглушка-точка входа (Спринт 4.1 — следующий)                    |
-| `package.json` | grammy, conversations, Upstash Redis; dev через tsx, сборка tsup |
+| Путь                            | Назначение                                                     |
+| ------------------------------- | -------------------------------------------------------------- |
+| `src/index.ts` / `createBot.ts` | Точка входа, grammY + conversations + lazySession Redis/memory |
+| `src/commands/`                 | `/start` (deep-link track_), `/help`                           |
+| `src/lib/`                      | роли, link по tracking token, parseTrackPayload                |
+| `package.json`                  | grammy, conversations, Upstash Redis; vitest; tsx / tsup       |
 
 ## packages/ — общие пакеты
 

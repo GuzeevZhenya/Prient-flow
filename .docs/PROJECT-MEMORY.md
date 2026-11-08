@@ -102,11 +102,13 @@ ERP для 3D-печатной мастерской и студии покрас
 - Спринт 3.2 — `packages/shared/geometry` (signed volume / bbox / вес),
   цифры на `/calc`, бакет `models` + `features/model-upload`, автозаполнение
   `estimated_weight_g` / путей STL в форме заказа.
+- Спринт 4.1 — каркас `apps/bot`: grammY, conversations, Redis/memory session,
+  `/start` deep-link, `/help`, роли по chat id + `MASTER_TELEGRAM_CHAT_IDS`.
 
 ⬜ Следующее по ROADMAP:
 
-- Спринт 4.1 — каркас Telegram-бота (`apps/bot`).
-  Рабочий бриф: `.docs/memory-sprint-4.1.md`.
+- Спринт 4.2 — режим мастера в боте.
+  Рабочий бриф: `.docs/memory-sprint-4.2.md`.
 
 ## Открытые вопросы / техдолг
 
@@ -131,3 +133,4 @@ ERP для 3D-печатной мастерской и студии покрас
 - 2026-11-07 — Спринт 2.4 (канбан + клиенты); бриф 3.1 в `.docs/memory-sprint-3.1.md`.
 - 2026-11-08 — Спринт 3.1 (ModelViewer + drop); бриф 3.2 в `.docs/memory-sprint-3.2.md`.
 - 2026-11-08 — Спринт 3.2 (геометрия + Storage); бриф 4.1 в `.docs/memory-sprint-4.1.md`.
+- 2026-11-08 — Спринт 4.1 (каркас бота); бриф 4.2 в `.docs/memory-sprint-4.2.md`.

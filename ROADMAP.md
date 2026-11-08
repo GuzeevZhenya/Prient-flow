@@ -115,12 +115,12 @@
 
 ## Этап 4 — Telegram-бот (apps/bot) ⬜
 
-### Спринт 4.1 — Каркас бота
+### Спринт 4.1 — Каркас бота ✅
 
-- [ ] grammY + @grammyjs/conversations, сессии в Upstash Redis
-- [ ] Подключение к Supabase, определение роли по `telegram_chat_id`
-- [ ] Команда `/start` с deep-link `track_<public_tracking_token>` → привязка клиента
-- [ ] Команда `/help`, обработка неизвестных команд
+- [x] grammY + @grammyjs/conversations, сессии в Upstash Redis
+- [x] Подключение к Supabase, определение роли по `telegram_chat_id`
+- [x] Команда `/start` с deep-link `track_<public_tracking_token>` → привязка клиента
+- [x] Команда `/help`, обработка неизвестных команд
 
 ### Спринт 4.2 — Режим мастера
 

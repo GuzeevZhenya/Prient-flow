@@ -1,8 +1,19 @@
-// Точка входа Telegram-бота (Этап 4, спринт 4.1)
-// Здесь появится инициализация grammY + conversations + Upstash Redis.
+import { loadConfig } from "./config";
+import { createBot } from "./createBot";
 
-export function main(): void {
-  console.log("@prient-flow/bot: placeholder, реализация на Этапе 4");
+async function main(): Promise<void> {
+  const config = loadConfig();
+  const bot = createBot(config);
+
+  console.log("@prient-flow/bot: запуск long polling…");
+  await bot.start({
+    onStart: (info) => {
+      console.log(`@prient-flow/bot: @${info.username} готов`);
+    },
+  });
 }
 
-main();
+main().catch((error: unknown) => {
+  console.error("@prient-flow/bot: аварийный выход", error);
+  process.exitCode = 1;
+});
