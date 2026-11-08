@@ -1,13 +1,31 @@
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { skipToken } from "@reduxjs/toolkit/query";
 import { useSelector } from "react-redux";
-import { calculateCost, calculatePrice, DEFECT_RISK, type PricingInput } from "@prient-flow/shared";
-import { selectSessionStatus } from "@/entities/session";
-import { ModelDropZone, loadModelFile, type LoadedModel } from "@/features/model-drop";
+import {
+  analyzeMeshTriangles,
+  calculateCost,
+  calculatePrice,
+  DEFECT_RISK,
+  type MeshAnalysis,
+  type PricingInput,
+} from "@prient-flow/shared";
+import { selectSessionStatus, selectSessionUser } from "@/entities/session";
+import { useGetWorkspaceByOwnerQuery } from "@/entities/workspace";
+import {
+  ModelDropZone,
+  extractTrianglePositions,
+  loadModelFile,
+  type LoadedModel,
+} from "@/features/model-drop";
+import { captureCanvasThumbnail, uploadModelAssets } from "@/features/model-upload";
 import { ModelViewer } from "@/widgets/model-viewer";
 import { ROUTES } from "@/shared/config/routes";
 import { formatMoney } from "@/shared/lib";
 import { Button } from "@/shared/ui";
+
+const DEFAULT_DENSITY = 1.24;
+const DEFAULT_INFILL = 20;
 
 interface SampleJob {
   title: string;
@@ -68,12 +86,43 @@ const SAMPLES: SampleJob[] = [
 
 export function CalculatorPage() {
   const sessionStatus = useSelector(selectSessionStatus);
+  const user = useSelector(selectSessionUser);
   const homeTo = sessionStatus === "authenticated" ? ROUTES.dashboard : ROUTES.login;
   const homeLabel = sessionStatus === "authenticated" ? "На главную" : "Вход в цех";
+  const { data: workspace } = useGetWorkspaceByOwnerQuery(user?.id ?? skipToken);
+
   const [model, setModel] = useState<LoadedModel | null>(null);
+  const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [uploadNote, setUploadNote] = useState<string | null>(null);
   const [sampleLoading, setSampleLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
+
+  const onCanvasReady = useCallback((node: HTMLCanvasElement | null) => {
+    setCanvas(node);
+  }, []);
+
+  const analysis: MeshAnalysis | null = useMemo(() => {
+    if (!model) return null;
+    try {
+      return analyzeMeshTriangles(extractTrianglePositions(model), {
+        densityGPerCm3: DEFAULT_DENSITY,
+        infillPercent: DEFAULT_INFILL,
+      });
+    } catch {
+      return null;
+    }
+  }, [model]);
+
+  function applyModel(loaded: LoadedModel, name: string, file: File) {
+    setModel(loaded);
+    setFileName(name);
+    setSourceFile(file);
+    setError(null);
+    setUploadNote(null);
+  }
 
   async function loadSampleCube() {
     setSampleLoading(true);
@@ -83,15 +132,41 @@ export function CalculatorPage() {
       if (!response.ok) throw new Error("Не удалось скачать демо-куб");
       const blob = await response.blob();
       const file = new File([blob], "demo-cube.stl", { type: "model/stl" });
-      const loaded = await loadModelFile(file);
-      setModel(loaded);
-      setFileName(file.name);
+      applyModel(await loadModelFile(file), file.name, file);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Ошибка демо-модели");
     } finally {
       setSampleLoading(false);
     }
   }
+
+  async function uploadCurrentModel() {
+    if (!workspace || !sourceFile) return;
+    setUploading(true);
+    setError(null);
+    setUploadNote(null);
+    try {
+      // Даём Bounds/Orbit один кадр на отрисовку перед скрином.
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+      const thumbnail = await captureCanvasThumbnail(canvas);
+      const uploaded = await uploadModelAssets({
+        workspaceId: workspace.id,
+        file: sourceFile,
+        thumbnail,
+      });
+      setUploadNote(
+        thumbnail
+          ? `Сохранено: ${uploaded.stlFilePath}`
+          : `Модель сохранена (${uploaded.stlFilePath}), превью не удалось снять`,
+      );
+    } catch (uploadError) {
+      setError(uploadError instanceof Error ? uploadError.message : "Ошибка загрузки в Storage");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  const canUpload = Boolean(workspace && sourceFile);
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -115,8 +190,9 @@ export function CalculatorPage() {
           </p>
           <h1 className="mt-2 text-3xl font-bold text-slate-900">Стоимость печати</h1>
           <p className="mt-3 max-w-2xl text-slate-600">
-            Брось STL или OBJ — модель крутится в браузере, на сервер ничего не уходит. Объём, вес и
-            цена из геометрии — следующий спринт.
+            Брось STL или OBJ — модель крутится локально. Объём и вес из геометрии (мм → см³, PLA{" "}
+            {DEFAULT_DENSITY} г/см³, заполнение {DEFAULT_INFILL}%). В аккаунте можно сохранить файл
+            и превью в Storage.
           </p>
         </div>
 
@@ -125,27 +201,61 @@ export function CalculatorPage() {
             <p className="text-sm font-medium text-slate-800">
               3D-превью{fileName ? ` · ${fileName}` : ""}
             </p>
-            <Button
-              variant="secondary"
-              size="sm"
-              loading={sampleLoading}
-              onClick={() => void loadSampleCube()}
-            >
-              Демо-куб
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                loading={sampleLoading}
+                onClick={() => void loadSampleCube()}
+              >
+                Демо-куб
+              </Button>
+              {sessionStatus === "authenticated" ? (
+                <Button
+                  size="sm"
+                  loading={uploading}
+                  disabled={!canUpload}
+                  onClick={() => void uploadCurrentModel()}
+                >
+                  В Storage
+                </Button>
+              ) : null}
+            </div>
           </div>
           <ModelDropZone
             className="h-[420px]"
-            onLoaded={(loaded, name) => {
-              setModel(loaded);
-              setFileName(name);
-              setError(null);
-            }}
+            onLoaded={(loaded, name, file) => applyModel(loaded, name, file)}
             onError={setError}
           >
-            <ModelViewer model={model} className="h-full pb-12" />
+            <ModelViewer model={model} className="h-full pb-12" onCanvasReady={onCanvasReady} />
           </ModelDropZone>
           {error ? <p className="mt-2 text-sm text-red-600">{error}</p> : null}
+          {uploadNote ? <p className="mt-2 text-sm text-emerald-700">{uploadNote}</p> : null}
+          {analysis ? (
+            <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
+                <dt className="text-xs uppercase tracking-wide text-slate-500">Объём</dt>
+                <dd className="mt-1 text-lg font-semibold text-slate-900">
+                  {formatMoney(analysis.volumeCm3)} см³
+                </dd>
+              </div>
+              <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
+                <dt className="text-xs uppercase tracking-wide text-slate-500">Габариты</dt>
+                <dd className="mt-1 text-lg font-semibold text-slate-900">
+                  {formatMoney(analysis.bbox.xMm)} × {formatMoney(analysis.bbox.yMm)} ×{" "}
+                  {formatMoney(analysis.bbox.zMm)} мм
+                </dd>
+              </div>
+              <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
+                <dt className="text-xs uppercase tracking-wide text-slate-500">
+                  Вес (оценка, {DEFAULT_INFILL}% infill)
+                </dt>
+                <dd className="mt-1 text-lg font-semibold text-slate-900">
+                  {formatMoney(analysis.weightGrams)} г
+                </dd>
+              </div>
+            </dl>
+          ) : null}
         </div>
 
         <div className="grid gap-4 md:grid-cols-3">

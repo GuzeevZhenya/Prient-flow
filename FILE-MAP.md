@@ -53,8 +53,8 @@
 | `src/vite-env.d.ts`  | Типы `import.meta.env` (vite/client)                                                                                                                                              |
 | `src/app/`           | Слой инициализации: `App.tsx`, `providers/` (Redux store + RTK Query + SessionProvider), `routes/` (React Router + `RequireAuth`), `layouts/BaseLayout.tsx`, `styles/globals.css` |
 | `src/pages/`         | Страницы-маршруты: `dashboard`, `orders`, `inventory`, `printers`, `clients`, `settings`, `login`, `calculator` (публичная), `not-found`                                          |
-| `src/widgets/`       | Крупные блоки: `sidebar` (навигация), `header` (шапка с email и выходом)                                                                                                          |
-| `src/features/`      | Действия пользователя: `auth` (LoginForm/LogoutButton), `workspace-settings` (форма тарифов)                                                                                      |
+| `src/widgets/`       | Крупные блоки: `sidebar`, `header`, `model-viewer` (R3F STL/OBJ), `kanban-board`                                                                                                  |
+| `src/features/`      | Действия: `auth`, `workspace-settings`, `model-drop`, `model-upload` (Storage + thumbnail), формы склада/заказов/клиентов                                                          |
 | `src/entities/`      | Бизнес-сущности: `session` (Redux-слайс сессии Supabase Auth)                                                                                                                     |
 | `src/shared/`        | Инфраструктура: `api/supabase.ts` (клиент), `api/baseApi.ts` (RTK Query), `config/routes.ts`, `ui/` (Button, Input, Label, Select, Modal, Card, Badge, Spinner), `lib/`           |
 
@@ -70,7 +70,7 @@
 
 | Путь           | Назначение                                                       |
 | -------------- | ---------------------------------------------------------------- |
-| `src/index.ts` | Заглушка-точка входа (реализация — Спринт 4.1)                   |
+| `src/index.ts` | Заглушка-точка входа (Спринт 4.1 — следующий)                    |
 | `package.json` | grammy, conversations, Upstash Redis; dev через tsx, сборка tsup |
 
 ## packages/ — общие пакеты

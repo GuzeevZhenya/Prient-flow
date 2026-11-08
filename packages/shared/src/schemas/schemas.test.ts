@@ -202,6 +202,23 @@ describe("orderItemCreateSchema", () => {
       orderItemCreateSchema.safeParse({ name: "Корпус", quantity: 1, technology: "SLS" }).success,
     ).toBe(false);
   });
+
+  it("принимает пути STL и thumbnail плюс вес из геометрии", () => {
+    expect(
+      orderItemCreateSchema.parse({
+        name: "Куб",
+        quantity: 1,
+        technology: "FDM",
+        estimated_weight_g: 1.98,
+        stl_file_path: "ws/uuid/demo-cube.stl",
+        thumbnail_path: "ws/uuid/thumb.png",
+      }),
+    ).toMatchObject({
+      estimated_weight_g: 1.98,
+      stl_file_path: "ws/uuid/demo-cube.stl",
+      thumbnail_path: "ws/uuid/thumb.png",
+    });
+  });
 });
 
 describe("orderCreateSchema", () => {

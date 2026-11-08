@@ -235,6 +235,8 @@ export const orderItemCreateSchema = z.object({
   estimated_weight_g: optionalMoneySchema,
   estimated_time_sec: optionalNonNegativeIntSchema,
   post_processing_mins: optionalNonNegativeIntSchema,
+  stl_file_path: optionalTextSchema,
+  thumbnail_path: optionalTextSchema,
 });
 export type OrderItemCreateInput = z.infer<typeof orderItemCreateSchema>;
 

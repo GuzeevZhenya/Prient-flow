@@ -1,6 +1,6 @@
 # HANDOFF — перенос на другой компьютер
 
-Чеклист, чтобы открыть Cursor в этом репо и сразу идти в **Спринт 3.2**.
+Чеклист, чтобы открыть Cursor в этом репо и сразу идти в **Спринт 4.1**.
 
 ## 1. Клон и ветка
 
@@ -8,10 +8,10 @@
 git clone https://github.com/GuzeevZhenya/Prient-flow.git
 cd Prient-flow
 git fetch origin
-git checkout feature/model-viewer
+git checkout feature/model-geometry
 ```
 
-На этой ветке: спринты 1.x–3.1 + Cursor-контур. Не начинай спринт с голого
+На этой ветке: спринты 1.x–3.2 + Cursor-контур. Не начинай спринт с голого
 `main` — там только каркас. Актуальное состояние — `AGENTS.md`.
 
 Альтернатива пути клона (как удобно): `F:\cursor-projects\print-flow` или
@@ -19,37 +19,26 @@ git checkout feature/model-viewer
 
 ## 2. Софт на машине
 
-| Нужно сейчас (3.2)                                       | Зачем                                 |
+| Нужно сейчас (4.1)                                       | Зачем                                 |
 | -------------------------------------------------------- | ------------------------------------- |
 | Node.js ≥ 20                                             | runtime                               |
 | pnpm (подтянется через `packageManager`: `pnpm@10.32.1`) | install / test                        |
 | Cursor                                                   | агент читает `AGENTS.md` и `.cursor/` |
-| Docker Desktop + Supabase CLI или облачный Storage       | upload STL + RLS                      |
+| Аккаунт Telegram BotFather + Upstash Redis               | токен бота и сессии                   |
 
 | Можно позже                      | Зачем     |
 | -------------------------------- | --------- |
+| Docker Desktop + Supabase CLI    | локальная БД / Storage |
 | Аккаунт GitHub + `gh auth login` | PR из CLI |
-
-Спринт 3.2 — объём/вес и Storage. Без Docker/облака проверяешь только формулы.
 
 ## 3. Установка
 
 ```bash
 pnpm install
-pnpm --filter @prient-flow/shared test   # enum + pricing + складские схемы
+pnpm --filter @prient-flow/shared test
 ```
 
-Env для web/БД:
-
-```powershell
-Copy-Item .env.example .env
-# Vite читает env из apps/web — создай apps/web/.env вручную:
-@"
-VITE_SUPABASE_URL=http://127.0.0.1:54321
-VITE_SUPABASE_ANON_KEY=<publishable из supabase status>
-"@ | Set-Content apps\web\.env
-# в корневой .env также SUPABASE_SERVICE_ROLE_KEY=<secret>
-```
+Env для web/БД/бота — см. `.env.example`. Vite читает `apps/web/.env`.
 
 ## 4. Открыть в Cursor
 
@@ -58,9 +47,8 @@ VITE_SUPABASE_ANON_KEY=<publishable из supabase status>
 3. Первое сообщение (можно копировать):
 
 ```
-Читай AGENTS.md и .docs/memory-sprint-3.2.md.
-Делай Спринт 3.2 по брифу: объём/bbox/вес, Storage и thumbnail.
-Канбан и склад не ломать; локальный preview 3.1 оставить рабочим.
+Читай AGENTS.md и .docs/memory-sprint-4.1.md.
+Делай Спринт 4.1 по брифу: каркас apps/bot, /start и /help.
 ```
 
 Агент подхватит rules из `.cursor/rules/` (в т.ч. allowlist Superpowers),
@@ -69,17 +57,16 @@ VITE_SUPABASE_ANON_KEY=<publishable из supabase status>
 ## 5. Что читать (порядок)
 
 1. `.docs/HANDOFF.md` — этот файл
-2. `.docs/memory-sprint-3.2.md` — бриф спринта (объём/вес/Storage)
+2. `.docs/memory-sprint-4.1.md` — бриф спринта
 3. `AGENTS.md` — инварианты
-4. `ROADMAP.md` — чекбоксы 3.2
+4. `ROADMAP.md` — чекбоксы 4.1
 5. При необходимости: `.docs/PROJECT-MEMORY.md`, `.cursor/docs/dev-guide.md`
 
 ## 6. Definition of Done спринта (кратко)
 
-- объём см³, bbox, оценка веса; автозаполнение `estimated_weight_g`
-- upload в Storage + thumbnail
-- `pnpm ci:check` (+ `pnpm test` для shared), сборка web
-- ROADMAP 3.2 `[x]`, обновить AGENTS / PROJECT-MEMORY; бриф 4.1
+- grammY + Redis-сессии, роль по `telegram_chat_id`
+- `/start` deep-link + `/help`
+- `pnpm ci:check`, ROADMAP 4.1 `[x]`, бриф 4.2
 
 ## 7. Если pnpm сломался (Windows)
 
@@ -88,9 +75,3 @@ Remove-Item -Recurse -Force "$env:LOCALAPPDATA\pnpm\.tools\pnpm\10.32.1*" -Error
 pnpm --version
 pnpm approve-builds electron esbuild -y   # если ERR_PNPM_IGNORED_BUILDS
 ```
-
-## 8. Не тащить с старого ПК
-
-- `.env`, `apps/web/.env` — секреты, не в git
-- `node_modules/`, `.turbo/` — ставятся заново
-- локальный путь `D:\Kimi\...` / `F:\cursor-projects\...` — не коммитить как обязательный

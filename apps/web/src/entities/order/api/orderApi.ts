@@ -163,6 +163,8 @@ export const orderApi = baseApi.injectEndpoints({
             estimated_weight_g: item.estimated_weight_g,
             estimated_time_sec: item.estimated_time_sec,
             post_processing_mins: item.post_processing_mins,
+            stl_file_path: item.stl_file_path,
+            thumbnail_path: item.thumbnail_path,
           })),
         );
 
@@ -289,6 +291,8 @@ export const orderApi = baseApi.injectEndpoints({
           estimated_weight_g: parsed.data.estimated_weight_g,
           estimated_time_sec: parsed.data.estimated_time_sec,
           post_processing_mins: parsed.data.post_processing_mins,
+          stl_file_path: parsed.data.stl_file_path,
+          thumbnail_path: parsed.data.thumbnail_path,
         });
 
         if (error) {

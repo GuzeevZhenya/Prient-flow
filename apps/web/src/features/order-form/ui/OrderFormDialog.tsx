@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { z } from "zod";
 import {
@@ -19,6 +19,7 @@ import {
   useUpdateOrderMutation,
   type Order,
 } from "@/entities/order";
+import { OrderItemModelAttach } from "@/features/model-upload";
 import { Button, Input, Label, Modal, Select } from "@/shared/ui";
 import { getQueryErrorMessage } from "@/shared/api";
 
@@ -32,6 +33,8 @@ const EMPTY_ITEM = {
   estimated_weight_g: "",
   estimated_time_sec: "",
   post_processing_mins: "",
+  stl_file_path: "",
+  thumbnail_path: "",
 };
 
 function emptyValues(): OrderFormInput {
@@ -77,6 +80,7 @@ export function OrderFormDialog({
     handleSubmit,
     reset,
     setError,
+    setValue,
     getValues,
     formState: { errors },
   } = useForm<OrderFormInput>({
@@ -84,9 +88,11 @@ export function OrderFormDialog({
   });
 
   const { fields, append, remove } = useFieldArray({ control, name: "items" });
+  const [modelHints, setModelHints] = useState<Record<number, string>>({});
 
   useEffect(() => {
     if (!open) return;
+    setModelHints({});
     if (order) {
       reset({
         client_id: order.client_id,
@@ -154,6 +160,7 @@ export function OrderFormDialog({
       });
       return;
     }
+    setModelHints({});
     reset({ ...getValues(), items: [{ ...EMPTY_ITEM }] });
   }
 
@@ -288,6 +295,40 @@ export function OrderFormDialog({
                   </option>
                 ))}
               </Select>
+              <Input
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="Вес, г"
+                disabled={submitting}
+                {...register("items.0.estimated_weight_g")}
+              />
+              <div className="flex flex-col gap-1">
+                <OrderItemModelAttach
+                  workspaceId={workspaceId}
+                  disabled={submitting}
+                  onError={(message) => setError("root", { message })}
+                  onAttached={(meta) => {
+                    const weight = Number(meta.analysis.weightGrams.toFixed(2));
+                    setValue("items.0.estimated_weight_g", weight);
+                    setValue("items.0.stl_file_path", meta.stlFilePath);
+                    setValue("items.0.thumbnail_path", meta.thumbnailPath ?? "");
+                    const currentName = getValues("items.0.name");
+                    if (!currentName?.trim()) {
+                      setValue("items.0.name", meta.fileName.replace(/\.[^.]+$/, ""));
+                    }
+                    setModelHints((prev) => ({
+                      ...prev,
+                      0: `${meta.fileName} · ${weight} г`,
+                    }));
+                  }}
+                />
+                {modelHints[0] ? (
+                  <span className="text-xs text-slate-500">{modelHints[0]}</span>
+                ) : null}
+              </div>
+              <input type="hidden" {...register("items.0.stl_file_path")} />
+              <input type="hidden" {...register("items.0.thumbnail_path")} />
             </div>
             <Button
               type="button"
@@ -334,6 +375,40 @@ export function OrderFormDialog({
                     </option>
                   ))}
                 </Select>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="Вес, г"
+                  disabled={submitting}
+                  {...register(`items.${index}.estimated_weight_g`)}
+                />
+                <div className="flex flex-col gap-1">
+                  <OrderItemModelAttach
+                    workspaceId={workspaceId}
+                    disabled={submitting}
+                    onError={(message) => setError("root", { message })}
+                    onAttached={(meta) => {
+                      const weight = Number(meta.analysis.weightGrams.toFixed(2));
+                      setValue(`items.${index}.estimated_weight_g`, weight);
+                      setValue(`items.${index}.stl_file_path`, meta.stlFilePath);
+                      setValue(`items.${index}.thumbnail_path`, meta.thumbnailPath ?? "");
+                      const currentName = getValues(`items.${index}.name`);
+                      if (!currentName?.trim()) {
+                        setValue(`items.${index}.name`, meta.fileName.replace(/\.[^.]+$/, ""));
+                      }
+                      setModelHints((prev) => ({
+                        ...prev,
+                        [index]: `${meta.fileName} · ${weight} г`,
+                      }));
+                    }}
+                  />
+                  {modelHints[index] ? (
+                    <span className="text-xs text-slate-500">{modelHints[index]}</span>
+                  ) : null}
+                </div>
+                <input type="hidden" {...register(`items.${index}.stl_file_path`)} />
+                <input type="hidden" {...register(`items.${index}.thumbnail_path`)} />
                 {fields.length > 1 ? (
                   <Button type="button" variant="ghost" size="sm" onClick={() => remove(index)}>
                     Убрать

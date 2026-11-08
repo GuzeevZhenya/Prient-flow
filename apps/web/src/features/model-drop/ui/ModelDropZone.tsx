@@ -3,7 +3,7 @@ import { isSupportedModelFile, loadModelFile, type LoadedModel } from "../lib/lo
 
 export interface ModelDropZoneProps {
   children: ReactNode;
-  onLoaded: (model: LoadedModel, fileName: string) => void;
+  onLoaded: (model: LoadedModel, fileName: string, file: File) => void;
   onError?: (message: string) => void;
   className?: string;
 }
@@ -23,7 +23,7 @@ export function ModelDropZone({ children, onLoaded, onError, className = "" }: M
       setBusy(true);
       try {
         const model = await loadModelFile(file);
-        onLoaded(model, file.name);
+        onLoaded(model, file.name, file);
       } catch (error) {
         const message = error instanceof Error ? error.message : "Не удалось прочитать модель";
         onError?.(message);

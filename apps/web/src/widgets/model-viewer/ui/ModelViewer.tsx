@@ -7,6 +7,8 @@ import type { LoadedModel } from "@/features/model-drop";
 export interface ModelViewerProps {
   model: LoadedModel | null;
   className?: string;
+  /** WebGL canvas после создания — для thumbnail (нужен preserveDrawingBuffer). */
+  onCanvasReady?: (canvas: HTMLCanvasElement | null) => void;
 }
 
 function GeometryMesh({ geometry }: { geometry: BufferGeometry }) {
@@ -57,13 +59,22 @@ function EmptyHint() {
   );
 }
 
-export function ModelViewer({ model, className = "" }: ModelViewerProps) {
+export function ModelViewer({ model, className = "", onCanvasReady }: ModelViewerProps) {
+  useEffect(() => {
+    return () => {
+      onCanvasReady?.(null);
+    };
+  }, [onCanvasReady]);
+
   return (
     <div className={`h-full min-h-[320px] w-full overflow-hidden bg-slate-100 ${className}`}>
       <Canvas
         camera={{ position: [2.5, 2, 3.5], fov: 42, near: 0.1, far: 200 }}
         dpr={[1, 1.75]}
-        gl={{ antialias: true }}
+        gl={{ antialias: true, preserveDrawingBuffer: true }}
+        onCreated={({ gl }) => {
+          onCanvasReady?.(gl.domElement);
+        }}
       >
         <color attach="background" args={["#f1f5f9"]} />
         <ambientLight intensity={0.55} />

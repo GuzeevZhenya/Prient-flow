@@ -99,11 +99,14 @@ ERP для 3D-печатной мастерской и студии покрас
 - Спринт 3.1 — 3D-вьювер STL/OBJ на `/calc`: `widgets/model-viewer`
   (orbit/grid/light + Bounds fit), `features/model-drop` (File API,
   динамические STLLoader/OBJLoader), демо-куб в `public/samples/`.
+- Спринт 3.2 — `packages/shared/geometry` (signed volume / bbox / вес),
+  цифры на `/calc`, бакет `models` + `features/model-upload`, автозаполнение
+  `estimated_weight_g` / путей STL в форме заказа.
 
 ⬜ Следующее по ROADMAP:
 
-- Спринт 3.2 — объём/габариты/вес + Storage/thumbnail.
-  Рабочий бриф: `.docs/memory-sprint-3.2.md`.
+- Спринт 4.1 — каркас Telegram-бота (`apps/bot`).
+  Рабочий бриф: `.docs/memory-sprint-4.1.md`.
 
 ## Открытые вопросы / техдолг
 
@@ -127,3 +130,4 @@ ERP для 3D-печатной мастерской и студии покрас
 - 2026-11-07 — Спринт 2.3 (CRUD склада); бриф 2.4 в `.docs/memory-sprint-2.4.md`.
 - 2026-11-07 — Спринт 2.4 (канбан + клиенты); бриф 3.1 в `.docs/memory-sprint-3.1.md`.
 - 2026-11-08 — Спринт 3.1 (ModelViewer + drop); бриф 3.2 в `.docs/memory-sprint-3.2.md`.
+- 2026-11-08 — Спринт 3.2 (геометрия + Storage); бриф 4.1 в `.docs/memory-sprint-4.1.md`.
