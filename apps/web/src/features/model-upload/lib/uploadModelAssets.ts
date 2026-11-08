@@ -15,6 +15,17 @@ function guessModelContentType(fileName: string): string {
   return "application/octet-stream";
 }
 
+export function formatStorageUploadError(message: string): string {
+  const lower = message.toLowerCase();
+  if (lower.includes("bucket not found") || lower.includes("not found")) {
+    return (
+      "В Supabase нет бакета «models». Выполни в SQL Editor миграцию " +
+      "supabase/migrations/20261108095308_models_storage.sql (или Storage → New bucket → models)."
+    );
+  }
+  return message || "Не удалось загрузить модель в Storage";
+}
+
 /**
  * Загрузка модели (+ опциональный thumbnail) в бакет `models`.
  * Пути: `{workspaceId}/{assetId}/{file}` — RLS смотрит на первый сегмент.
@@ -31,12 +42,12 @@ export async function uploadModelAssets(args: {
   const { error: modelError } = await supabase.storage
     .from(MODELS_BUCKET)
     .upload(stlFilePath, args.file, {
-      contentType: guessModelContentType(safeName),
+      contentType: args.file.type || guessModelContentType(safeName),
       upsert: false,
     });
 
   if (modelError) {
-    throw new Error(modelError.message || "Не удалось загрузить модель в Storage");
+    throw new Error(formatStorageUploadError(modelError.message));
   }
 
   let thumbnailPath: string | null = null;

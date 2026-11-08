@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useMemo } from "react";
-import { Canvas } from "@react-three/fiber";
-import { Bounds, Center, Grid, OrbitControls } from "@react-three/drei";
+import { Canvas, useThree } from "@react-three/fiber";
+import { Bounds, Center, Grid, OrbitControls, useBounds } from "@react-three/drei";
 import type { BufferGeometry, Object3D } from "three";
 import type { LoadedModel } from "@/features/model-drop";
 
@@ -10,6 +10,9 @@ export interface ModelViewerProps {
   /** WebGL canvas после создания — для thumbnail (нужен preserveDrawingBuffer). */
   onCanvasReady?: (canvas: HTMLCanvasElement | null) => void;
 }
+
+/** Большинство CAD/STL — Z-up; Three.js — Y-up. Поворачиваем для «стоячей» модели. */
+const Z_UP_TO_Y_UP: [number, number, number] = [-Math.PI / 2, 0, 0];
 
 function GeometryMesh({ geometry }: { geometry: BufferGeometry }) {
   const prepared = useMemo(() => {
@@ -25,7 +28,7 @@ function GeometryMesh({ geometry }: { geometry: BufferGeometry }) {
   }, [prepared]);
 
   return (
-    <mesh geometry={prepared} castShadow receiveShadow>
+    <mesh geometry={prepared} rotation={Z_UP_TO_Y_UP} castShadow receiveShadow>
       <meshStandardMaterial color="#64748b" metalness={0.15} roughness={0.55} />
     </mesh>
   );
@@ -33,12 +36,30 @@ function GeometryMesh({ geometry }: { geometry: BufferGeometry }) {
 
 function ObjectScene({ object }: { object: Object3D }) {
   const scene = useMemo(() => object.clone(true), [object]);
-  return <primitive object={scene} />;
+  return <primitive object={scene} rotation={Z_UP_TO_Y_UP} />;
+}
+
+/** Один раз подогнать кадр после загрузки — без observe, иначе орбита «ломается». */
+function FitOnce({ modelKey }: { modelKey: string }) {
+  const api = useBounds();
+  const { invalidate } = useThree();
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      api.refresh().fit().clip();
+      invalidate();
+    });
+    return () => cancelAnimationFrame(id);
+  }, [api, invalidate, modelKey]);
+
+  return null;
 }
 
 function ModelContent({ model }: { model: LoadedModel }) {
+  const modelKey = `${model.format}-${model.format === "stl" ? model.geometry.uuid : model.object.uuid}`;
+
   return (
-    <Bounds fit clip observe margin={1.35}>
+    <Bounds margin={1.4} maxDuration={0.35}>
       <Center>
         {model.format === "stl" ? (
           <GeometryMesh geometry={model.geometry} />
@@ -46,6 +67,7 @@ function ModelContent({ model }: { model: LoadedModel }) {
           <ObjectScene object={model.object} />
         )}
       </Center>
+      <FitOnce modelKey={modelKey} />
     </Bounds>
   );
 }
@@ -69,7 +91,7 @@ export function ModelViewer({ model, className = "", onCanvasReady }: ModelViewe
   return (
     <div className={`h-full min-h-[320px] w-full overflow-hidden bg-slate-100 ${className}`}>
       <Canvas
-        camera={{ position: [2.5, 2, 3.5], fov: 42, near: 0.1, far: 200 }}
+        camera={{ position: [2.5, 2, 3.5], fov: 42, near: 0.01, far: 5000 }}
         dpr={[1, 1.75]}
         gl={{ antialias: true, preserveDrawingBuffer: true }}
         onCreated={({ gl }) => {
@@ -82,10 +104,10 @@ export function ModelViewer({ model, className = "", onCanvasReady }: ModelViewe
         <directionalLight position={[-4, 3, -2]} intensity={0.35} />
         <Grid
           infiniteGrid
-          fadeDistance={28}
+          fadeDistance={40}
           fadeStrength={4}
-          sectionSize={1}
-          cellSize={0.25}
+          sectionSize={10}
+          cellSize={2}
           sectionColor="#94a3b8"
           cellColor="#cbd5e1"
         />
@@ -99,7 +121,15 @@ export function ModelViewer({ model, className = "", onCanvasReady }: ModelViewe
             <EmptyHint />
           )}
         </Suspense>
-        <OrbitControls makeDefault enableDamping dampingFactor={0.08} />
+        <OrbitControls
+          makeDefault
+          enableDamping
+          dampingFactor={0.08}
+          enablePan
+          minDistance={1}
+          maxDistance={2000}
+          maxPolarAngle={Math.PI}
+        />
       </Canvas>
     </div>
   );

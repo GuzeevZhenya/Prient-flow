@@ -15,6 +15,7 @@ export default tseslint.config(
       "supabase/.temp/**",
       "**/pnpm-lock.yaml",
       ".docs/videos/**",
+      "scripts/**",
     ],
   },
   js.configs.recommended,

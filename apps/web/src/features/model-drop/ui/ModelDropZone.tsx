@@ -71,7 +71,7 @@ export function ModelDropZone({ children, onLoaded, onError, className = "" }: M
             ? "Читаю модель…"
             : active
               ? "Отпустите файл"
-              : "Перетащите .stl или .obj сюда — файл остаётся в браузере"}
+              : "ЛКМ — крутить · колёсико — зум · ПКМ — сдвиг · сюда же можно бросить .stl/.obj"}
         </span>
         <label className="pointer-events-auto cursor-pointer rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-700">
           Выбрать файл

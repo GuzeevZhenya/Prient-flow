@@ -80,6 +80,7 @@ export function OrderFormDialog({
     handleSubmit,
     reset,
     setError,
+    clearErrors,
     setValue,
     getValues,
     formState: { errors },
@@ -311,15 +312,18 @@ export function OrderFormDialog({
                   onAttached={(meta) => {
                     const weight = Number(meta.analysis.weightGrams.toFixed(2));
                     setValue("items.0.estimated_weight_g", weight);
-                    setValue("items.0.stl_file_path", meta.stlFilePath);
+                    setValue("items.0.stl_file_path", meta.stlFilePath ?? "");
                     setValue("items.0.thumbnail_path", meta.thumbnailPath ?? "");
                     const currentName = getValues("items.0.name");
                     if (!currentName?.trim()) {
                       setValue("items.0.name", meta.fileName.replace(/\.[^.]+$/, ""));
                     }
+                    clearErrors("root");
                     setModelHints((prev) => ({
                       ...prev,
-                      0: `${meta.fileName} · ${weight} г`,
+                      0: meta.stlFilePath
+                        ? `${meta.fileName} · ${weight} г · файл в Storage`
+                        : `${meta.fileName} · ${weight} г · заказ можно создать; файл в облако — после бакета models`,
                     }));
                   }}
                 />
@@ -391,15 +395,18 @@ export function OrderFormDialog({
                     onAttached={(meta) => {
                       const weight = Number(meta.analysis.weightGrams.toFixed(2));
                       setValue(`items.${index}.estimated_weight_g`, weight);
-                      setValue(`items.${index}.stl_file_path`, meta.stlFilePath);
+                      setValue(`items.${index}.stl_file_path`, meta.stlFilePath ?? "");
                       setValue(`items.${index}.thumbnail_path`, meta.thumbnailPath ?? "");
                       const currentName = getValues(`items.${index}.name`);
                       if (!currentName?.trim()) {
                         setValue(`items.${index}.name`, meta.fileName.replace(/\.[^.]+$/, ""));
                       }
+                      clearErrors("root");
                       setModelHints((prev) => ({
                         ...prev,
-                        [index]: `${meta.fileName} · ${weight} г`,
+                        [index]: meta.stlFilePath
+                          ? `${meta.fileName} · ${weight} г · файл в Storage`
+                          : `${meta.fileName} · ${weight} г · заказ можно создать; файл в облако — после бакета models`,
                       }));
                     }}
                   />

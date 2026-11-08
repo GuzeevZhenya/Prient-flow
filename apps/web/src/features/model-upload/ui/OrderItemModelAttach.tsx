@@ -6,7 +6,7 @@ import {
   loadModelFile,
 } from "@/features/model-drop";
 import { captureCanvasThumbnail } from "../lib/captureCanvasThumbnail";
-import { uploadModelAssets } from "../lib/uploadModelAssets";
+import { formatStorageUploadError, uploadModelAssets } from "../lib/uploadModelAssets";
 
 const DEFAULT_DENSITY = 1.24;
 const DEFAULT_INFILL = 20;
@@ -14,8 +14,10 @@ const DEFAULT_INFILL = 20;
 export type AttachedModelMeta = {
   fileName: string;
   analysis: MeshAnalysis;
-  stlFilePath: string;
+  /** null — вес посчитан локально, файл в Storage не сохранился */
+  stlFilePath: string | null;
   thumbnailPath: string | null;
+  storageWarning?: string;
 };
 
 export interface OrderItemModelAttachProps {
@@ -50,20 +52,35 @@ export function OrderItemModelAttach({
         densityGPerCm3: DEFAULT_DENSITY,
         infillPercent: DEFAULT_INFILL,
       });
-      const thumbnail = await captureCanvasThumbnail(canvas);
-      const uploaded = await uploadModelAssets({
-        workspaceId,
-        file,
-        thumbnail,
-      });
+
+      let stlFilePath: string | null = null;
+      let thumbnailPath: string | null = null;
+      let storageWarning: string | undefined;
+
+      try {
+        const thumbnail = await captureCanvasThumbnail(canvas);
+        const uploaded = await uploadModelAssets({
+          workspaceId,
+          file,
+          thumbnail,
+        });
+        stlFilePath = uploaded.stlFilePath;
+        thumbnailPath = uploaded.thumbnailPath;
+      } catch (uploadError) {
+        const raw = uploadError instanceof Error ? uploadError.message : "Ошибка Storage";
+        storageWarning = formatStorageUploadError(raw);
+      }
+
       onAttached({
         fileName: file.name,
         analysis,
-        stlFilePath: uploaded.stlFilePath,
-        thumbnailPath: uploaded.thumbnailPath,
+        stlFilePath,
+        thumbnailPath,
+        storageWarning,
       });
+      // Вес уже подставлен — не дублируем ту же ошибку через onError.
     } catch (error) {
-      onError?.(error instanceof Error ? error.message : "Не удалось прикрепить модель");
+      onError?.(error instanceof Error ? error.message : "Не удалось прочитать модель");
     } finally {
       setBusy(false);
     }
@@ -72,7 +89,7 @@ export function OrderItemModelAttach({
   return (
     <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
       <span className="rounded-md border border-slate-300 bg-white px-2 py-1 hover:bg-slate-50">
-        {busy ? "Загрузка…" : "STL / OBJ"}
+        {busy ? "Считаю…" : "STL / OBJ"}
       </span>
       <input
         type="file"
